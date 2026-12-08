@@ -1,0 +1,1 @@
+"""Data layer: dataset loading, validation, and the versioned event schema."""

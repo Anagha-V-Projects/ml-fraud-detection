@@ -1,0 +1,35 @@
+[project]
+name = "fraud-detection-platform"
+version = "0.1.0"
+description = "Prototype real-time fraud detection and risk scoring platform (IEEE-CIS Fraud Detection dataset). Portfolio project - not a production payment authorization system."
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "scikit-learn>=1.3",
+    "lightgbm>=4.0",
+    "fastapi>=0.104",
+    "uvicorn>=0.24",
+    "pydantic>=2.5",
+    "kafka-python>=2.0",
+    "redis>=5.0",
+    "psycopg2-binary>=2.9",
+    "pyyaml>=6.0",
+    "joblib>=1.3",
+    "python-dotenv>=1.0",
+]
+
+[project.scripts]
+train = "scripts.train:main"
+evaluate = "scripts.evaluate:main"
+publish-events = "scripts.publish_events:main"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+python_classes = "Test*"
+python_functions = "test_*"

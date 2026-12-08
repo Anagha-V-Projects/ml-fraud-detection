@@ -1,0 +1,22 @@
+# Risk decision thresholds.
+#
+# These are PROTOTYPE decision labels (APPROVE / REVIEW / BLOCK), not real payment
+# authorization actions. They are chosen from validation-set analysis against an
+# explicit false-positive / review-capacity constraint, never simply 0.5.
+#
+# Re-derive these after retraining; document the operating point in the eval report.
+
+decision:
+  # P(fraud) >= block_probability  -> BLOCK
+  block_probability: 0.80
+  # review_probability <= P(fraud) < block_probability -> REVIEW
+  review_probability: 0.40
+  # P(fraud) < review_probability  -> APPROVE
+
+  # Threshold used to binarize predictions for metric computation (PR/ROC/F1/FPR).
+  operating_threshold: 0.40
+
+  # NOTE: With the IEEE-CIS class imbalance (~3.5% fraud), a 0.5 threshold would
+  # label almost everything non-fraudulent and achieve high accuracy while missing
+  # most fraud. The operating point above trades some false positives for higher
+  # fraud recall, bounded by an assumed manual review capacity.

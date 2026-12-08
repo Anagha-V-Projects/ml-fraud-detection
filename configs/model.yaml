@@ -1,0 +1,93 @@
+# Model configuration for the fraud detection prototype.
+# Thresholds and feature lists are versioned alongside the trained artifact.
+
+model:
+  version: "v1"
+  feature_schema_version: "v1"
+  target_column: "isFraud"
+  time_column: "TransactionDT"
+  id_columns:
+    - TransactionID
+
+  baseline:
+    name: "logistic_regression"
+    class: "sklearn.linear_model.LogisticRegression"
+    params:
+      max_iter: 1000
+      class_weight: "balanced"
+      n_jobs: -1
+      random_state: 42
+
+  tree:
+    name: "lightgbm"
+    class: "lightgbm.LGBMClassifier"
+    params:
+      n_estimators: 400
+      learning_rate: 0.05
+      num_leaves: 63
+      max_depth: -1
+      subsample: 0.8
+      colsample_bytree: 0.8
+      class_weight: "balanced"
+      random_state: 42
+      n_jobs: -1
+      verbosity: -1
+
+  # Categorical features present in the IEEE-CIS tables. These are encoded at
+  # training time and the exact encoding is persisted with the model artifact.
+  categorical_columns:
+    - ProductCD
+    - card1
+    - card2
+    - card3
+    - card5
+    - addr1
+    - addr2
+    - P_emaildomain
+    - R_emaildomain
+    - M1
+    - M2
+    - M3
+    - M4
+    - M5
+    - M6
+    - M7
+    - M8
+    - M9
+    - id_12
+    - id_13
+    - id_14
+    - id_15
+    - id_16
+    - id_17
+    - id_18
+    - id_19
+    - id_20
+    - id_21
+    - id_22
+    - id_23
+    - id_24
+    - id_25
+    - id_26
+    - id_27
+    - id_28
+    - id_29
+    - id_30
+    - id_31
+    - id_32
+    - id_33
+    - id_34
+    - id_35
+    - id_36
+    - id_37
+    - id_38
+    - DeviceType
+    - DeviceInfo
+
+  # Columns excluded from model inputs.
+  # TransactionID is a raw identifier: using it would encourage memorization/leakage.
+  # TransactionDT is dataset-relative time; it drives the chronological split but is
+  # not fed directly as a feature in this baseline to avoid encoding future information.
+  drop_columns:
+    - TransactionID
+    - TransactionDT

@@ -1,0 +1,65 @@
+flowchart TD
+    %% External clients
+    subgraph Client["Client / Demo"]
+        API_Caller[("API caller / curl")]
+        Publisher[("Event publisher")]
+    end
+
+    %% FastAPI inference service
+    subgraph API["FastAPI inference service (port 8000)"]
+        Health[GET /health]
+        Ready[GET /ready]
+        Predict[POST /predict]
+    end
+
+    %% Core ML logic
+    subgraph Core["Core ML / decisioning (in-process)"]
+        Infer[FraudInference: preprocess + predict_proba]
+        Decide[RiskDecisionEngine: APPROVE/REVIEW/BLOCK]
+        Store[PredictionStore: PostgreSQL + JSONL fallback]
+    end
+
+    %% Event-driven path
+    subgraph Events["Event-driven path (Kafka)"]
+        Topic1[("Kafka: transactions.v1")]
+        DLQ[("Kafka: transactions.dlq.v1")]
+        Consumer[Kafka consumer: validate → idempotency → score → log → commit]
+    end
+
+    %% External infrastructure
+    subgraph External["External infrastructure (docker-compose)"]
+        Kafka[(Apache Kafka)]
+        Redis[(Redis: idempotency, design-only)]
+        PG[(PostgreSQL: audit log)]
+    end
+
+    %% API path (solid arrows = synchronous request/response)
+    API_Caller --> Predict
+    Predict --> Infer
+    Infer --> Decide
+    Decide --> Store
+
+    %% Event path (dotted arrows = asynchronous event flow)
+    Publisher --> Topic1
+    Topic1 -.-> Consumer
+    Consumer --> Infer
+    Consumer --> Decide
+    Consumer --> Store
+    Consumer -.-> DLQ
+
+    %% External connections
+    Store -.-> PG
+    Infer -.-> Redis
+
+    %% Styling
+    classDef client fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef api fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef core fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef events fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef external fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+
+    class API_Caller,Publisher client
+    class Health,Ready,Predict api
+    class Infer,Decide,Store core
+    class Topic1,DLQ,Consumer events
+    class Kafka,Redis,PG external

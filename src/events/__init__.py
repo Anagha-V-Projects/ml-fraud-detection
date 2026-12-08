@@ -1,0 +1,1 @@
+"""Event-driven processing: versioned Kafka producer/consumer for transactions."""

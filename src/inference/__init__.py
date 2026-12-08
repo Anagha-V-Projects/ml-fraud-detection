@@ -1,0 +1,1 @@
+"""Model inference wrapper around a versioned ModelBundle."""
