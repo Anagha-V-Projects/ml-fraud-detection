@@ -1,14 +1,4 @@
-"""Application configuration.
-
-Loads settings from two YAML files and environment variables:
-
-- `configs/model.yaml` — model versions, feature lists, hyperparameters.
-- `configs/thresholds.yaml` — APPROVE / REVIEW / BLOCK decision thresholds.
-- Environment variables — secrets (DB passwords, API keys) and runtime overrides.
-
-Secrets must come from environment variables and are never committed to source
-control. The `.env` file is gitignored for this reason.
-"""
+"""Application configuration from YAML files and environment variables."""
 
 from __future__ import annotations
 
@@ -20,30 +10,18 @@ from typing import Any
 import yaml
 
 try:
-    from dotenv import load_dotenv  # type: ignore
-except Exception:  # pragma: no cover - optional in minimal installs
-    load_dotenv = None  # type: ignore
+    from dotenv import load_dotenv
+except Exception:
+    load_dotenv = None
 
-BASE_DIR = Path(__file__).resolve().parents[2]  # repo root
+BASE_DIR = Path(__file__).resolve().parents[2]
 CONFIG_DIR = BASE_DIR / "configs"
 
 
 @dataclass
 class AppConfig:
-    """Holds all configuration loaded from YAML + environment.
-
-    Attributes
-    ----------
-    model:
-        Parsed contents of `configs/model.yaml`.
-    thresholds:
-        Parsed contents of `configs/thresholds.yaml`.
-    """
-
     model: dict[str, Any]
     thresholds: dict[str, Any]
-
-    # --- Convenience properties for values used across the app ---
 
     @property
     def model_version(self) -> str:
@@ -87,7 +65,6 @@ class AppConfig:
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
-    """Load a YAML file and return its contents as a dictionary."""
     with path.open("r", encoding="utf-8") as fh:
         data = yaml.safe_load(fh) or {}
     if not isinstance(data, dict):
@@ -96,27 +73,10 @@ def _load_yaml(path: Path) -> dict[str, Any]:
 
 
 def load_config(config_dir: str | Path | None = None, env_prefix: str = "") -> AppConfig:
-    """Load model.yaml and thresholds.yaml into an AppConfig object.
-
-    Env var overlay (optional): <PREFIX>MODEL__<KEY> etc. Kept minimal so secrets
-    still arrive through dedicated environment variables consumed by the storage
-    and events modules.
-
-    Parameters
-    ----------
-    config_dir:
-        Directory containing model.yaml and thresholds.yaml. Defaults to the
-        `configs/` folder at the repo root.
-    env_prefix:
-        Unused in this version; reserved for future env-var overlays.
-    """
     if load_dotenv:
-        # Load .env if present; do not fail if missing.
         load_dotenv(override=False)
 
     config_dir = Path(config_dir or CONFIG_DIR)
-    # YAML files are wrapped under a top-level key ("model", "decision");
-    # unwrap so AppConfig.model / AppConfig.thresholds hold the inner mapping.
     raw_model = _load_yaml(config_dir / "model.yaml")
     model_cfg = raw_model.get("model", raw_model) if isinstance(raw_model, dict) else raw_model
     raw_thresholds = _load_yaml(config_dir / "thresholds.yaml")
@@ -127,12 +87,10 @@ def load_config(config_dir: str | Path | None = None, env_prefix: str = "") -> A
 
 
 def get_env(name: str, default: str | None = None) -> str | None:
-    """Read an environment variable, returning `default` if it is not set."""
     return os.environ.get(name, default)
 
 
 def require_env(name: str) -> str:
-    """Read a required environment variable or raise a clear error if missing."""
     value = os.environ.get(name)
     if value is None or value == "":
         raise RuntimeError(f"Required environment variable {name!r} is not set")

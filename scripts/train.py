@@ -1,30 +1,15 @@
-"""Reproducible ML training pipeline.
-
-Stage:
-  1. Load IEEE-CIS train tables; left-join identity (incomplete coverage).
-  2. Chronological train/validation split on TransactionDT (no random split).
-  3. Fit preprocessing ONLY on the training partition.
-  4. Train Logistic Regression (baseline) and LightGBM (tree-based).
-  5. Evaluate on validation (PR-AUC, ROC-AUC, precision, recall, F1, FPR, CM).
-  6. Persist the best model + preprocessor + feature schema as a versioned bundle.
-
-The held-out TEST set is never touched here; it is evaluated separately by
-scripts/evaluate.py.
-"""
+"""Train fraud detection models and persist the best artifact."""
 
 from __future__ import annotations
 
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 from lightgbm import LGBMClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score, average_precision_score
 
 from common.config import load_config, get_env
 from common.logging import configure_logging, get_logger
@@ -35,7 +20,7 @@ from data.loader import (
     separate_features_target,
     class_balance,
 )
-from features.preprocessing import Preprocessor, make_feature_frame
+from features.preprocessing import Preprocessor
 from models.artifact import ModelBundle
 from models.metrics import compute_metrics
 
@@ -48,6 +33,19 @@ ARTIFACT_DIR = Path(get_env("MODEL_DIR", "./models/artifacts"))
 def _feature_columns(df: pd.DataFrame, cfg) -> list[str]:
     exclude = set(cfg.drop_columns) | {cfg.target_column}
     return [c for c in df.columns if c not in exclude]
+
+
+def _select_threshold(y_true, y_prob) -> dict:
+    thresholds = np.linspace(0.05, 0.95, 19)
+    best = {"threshold": 0.4, "f1": -1.0}
+    from sklearn.metrics import f1_score
+    y_true = np.asarray(y_true).astype(int)
+    for t in thresholds:
+        y_pred = (y_prob >= t).astype(int)
+        f1 = f1_score(y_true, y_pred, zero_division=0)
+        if f1 > best["f1"]:
+            best = {"threshold": float(t), "f1": float(f1)}
+    return best
 
 
 def main() -> None:
@@ -71,7 +69,6 @@ def main() -> None:
 
     feature_cols = _feature_columns(train_df, cfg)
 
-    # Fit preprocessing ONLY on training data.
     preprocessor = Preprocessor(
         categorical_columns=cfg.categorical_columns,
         feature_schema_version=cfg.feature_schema_version,
@@ -156,19 +153,6 @@ def main() -> None:
     METRICS_REPORT.parent.mkdir(parents=True, exist_ok=True)
     METRICS_REPORT.write_text(json.dumps(report, indent=2))
     logger.info("train_complete", extra={"artifact": str(artifact_path), "report": str(METRICS_REPORT)})
-
-
-def _select_threshold(y_true, y_prob) -> dict:
-    thresholds = np.linspace(0.05, 0.95, 19)
-    best = {"threshold": 0.4, "f1": -1.0}
-    from sklearn.metrics import f1_score
-    y_true = np.asarray(y_true).astype(int)
-    for t in thresholds:
-        y_pred = (y_prob >= t).astype(int)
-        f1 = f1_score(y_true, y_pred, zero_division=0)
-        if f1 > best["f1"]:
-            best = {"threshold": float(t), "f1": float(f1)}
-    return best
 
 
 if __name__ == "__main__":

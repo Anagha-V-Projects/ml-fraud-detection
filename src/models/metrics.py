@@ -1,20 +1,4 @@
-"""Evaluation metrics for fraud detection.
-
-Fraud datasets are usually heavily imbalanced (e.g. only ~3.5% of transactions
-are fraud). On such data, "accuracy" is misleading: a model that simply guesses
-"legitimate" for every transaction would be ~96.5% accurate while catching zero
-fraud.
-
-Because of this, we do not report accuracy. Instead we use metrics that are
-sensitive to the minority (fraud) class:
-
-- PR-AUC (primary): Area under the precision-recall curve. Best for imbalanced data.
-- ROC-AUC: Area under the receiver operating characteristic curve.
-- Precision: Of all transactions flagged as fraud, how many actually were?
-- Recall: Of all actual fraud, how much did we catch?
-- F1: Harmonic mean of precision and recall.
-- FPR: False-positive rate (legit transactions we wrongly flagged as fraud).
-"""
+"""Evaluation metrics for fraud detection."""
 
 from __future__ import annotations
 
@@ -33,8 +17,6 @@ from sklearn.metrics import (
 
 @dataclass
 class EvalResult:
-    """Container for all evaluation metrics computed on a test set."""
-
     pr_auc: float
     roc_auc: float
     precision: float
@@ -47,7 +29,6 @@ class EvalResult:
     n_fraud: int
 
     def to_dict(self) -> dict:
-        """Convert the result to a plain dictionary (useful for JSON export)."""
         return {
             "pr_auc": self.pr_auc,
             "roc_auc": self.roc_auc,
@@ -63,23 +44,6 @@ class EvalResult:
 
 
 def compute_metrics(y_true, y_prob, threshold: float = 0.4) -> EvalResult:
-    """Compute all fraud-relevant metrics for a set of predictions.
-
-    Parameters
-    ----------
-    y_true:
-        Ground-truth labels (0 = legitimate, 1 = fraud).
-    y_prob:
-        Predicted fraud probabilities from the model (0 to 1).
-    threshold:
-        Probability cutoff used to turn probabilities into 0/1 predictions.
-        Defaults to 0.4.
-
-    Returns
-    -------
-    EvalResult:
-        All computed metrics.
-    """
     y_true = np.asarray(y_true).astype(int)
     y_prob = np.asarray(y_prob, dtype=float)
     y_pred = (y_prob >= threshold).astype(int)
@@ -107,5 +71,4 @@ def compute_metrics(y_true, y_prob, threshold: float = 0.4) -> EvalResult:
 
 
 def pr_auc_only(y_true, y_prob) -> float:
-    """Return only the PR-AUC score (useful for model selection during training)."""
     return float(average_precision_score(np.asarray(y_true).astype(int), np.asarray(y_prob, dtype=float)))

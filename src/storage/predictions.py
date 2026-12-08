@@ -1,22 +1,4 @@
-"""Durable prediction / audit logging.
-
-Every time a fraud decision is made (via the API or the Kafka consumer), we save
-an audit record so we can later review what happened.
-
-What we store:
-- event_id, transaction_id
-- model_version and feature_schema_version (which model made the call)
-- fraud_probability, decision, risk_band (the result)
-- created_at (when it happened)
-
-What we do NOT store:
-- Full transaction payloads, card numbers, customer names, or any sensitive data.
-
-Storage backend:
-- PostgreSQL is the primary, durable store.
-- If PostgreSQL is unavailable, we fall back to an append-only JSONL file
-  (data/predictions.jsonl) so the system keeps working locally.
-"""
+"""Durable prediction / audit logging."""
 
 from __future__ import annotations
 
@@ -37,30 +19,6 @@ FALLBACK_FILE = Path("data/predictions.jsonl")
 
 @dataclass
 class PredictionRecord:
-    """A single prediction audit record.
-
-    Attributes
-    ----------
-    event_id:
-        Idempotency key for the event.
-    transaction_id:
-        Proxy transaction identifier.
-    model_version:
-        Version of the model that produced the score.
-    feature_schema_version:
-        Version of the feature schema used.
-    fraud_probability:
-        The model's fraud score (0 to 1).
-    decision:
-        APPROVE / REVIEW / BLOCK.
-    risk_band:
-        LOW / MEDIUM / HIGH.
-    created_at:
-        ISO-8601 timestamp when the record was created.
-    pg_available:
-        Whether the record was written to PostgreSQL (vs. JSONL fallback).
-    """
-
     event_id: str
     transaction_id: str
     model_version: str
@@ -73,13 +31,6 @@ class PredictionRecord:
 
 
 class PredictionStore:
-    """Append-only prediction log. PostgreSQL backend with JSONL fallback.
-
-    When PostgreSQL is available, records are written there. When it is not,
-    records are appended to a JSONL file so the prototype keeps running without
-    a database.
-    """
-
     def __init__(self, enabled: bool = True) -> None:
         self.enabled = enabled
         self.pg = None
@@ -91,7 +42,6 @@ class PredictionStore:
             logger.info("store_using_fallback", extra={"path": str(self._fallback_path)})
 
     def _try_connect_pg(self) -> None:
-        """Attempt to connect to PostgreSQL. Degrades gracefully if unavailable."""
         try:
             import psycopg2
             from psycopg2.extras import Json
@@ -107,12 +57,11 @@ class PredictionStore:
             self.pg.autocommit = True
             self._ensure_table()
             logger.info("store_using_postgres")
-        except Exception as exc:  # noqa: BLE001 - degrade gracefully
+        except Exception as exc:  # noqa: BLE001
             logger.warning("postgres_unavailable_fallback", extra={"reason": str(exc)})
             self.pg = None
 
     def _ensure_table(self) -> None:
-        """Create the predictions table if it does not already exist."""
         table = os.environ.get("PG_TABLE", "model_predictions")
         with self.pg.cursor() as cur:  # type: ignore[union-attr]
             cur.execute(
@@ -132,7 +81,6 @@ class PredictionStore:
             )
 
     def record(self, record: PredictionRecord) -> None:
-        """Save a prediction record to PostgreSQL or the JSONL fallback."""
         if not self.enabled:
             return
         payload = asdict(record)

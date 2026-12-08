@@ -1,9 +1,4 @@
-"""Final evaluation on the held-out IEEE-CIS test set (untouched during training).
-
-Loads the saved ModelBundle, applies the fitted preprocessor (no refitting),
-scores the test partition, and writes a metrics report. This is the only place
-the test set is used.
-"""
+"""Evaluate the held-out test set using the saved model artifact."""
 
 from __future__ import annotations
 
@@ -16,7 +11,6 @@ import numpy as np
 from common.config import load_config, get_env
 from common.logging import configure_logging, get_logger
 from data.loader import load_raw, merge_identity, separate_features_target, class_balance
-from features.preprocessing import Preprocessor
 from models.artifact import ModelBundle
 from models.metrics import compute_metrics
 
@@ -48,7 +42,6 @@ def main() -> None:
     exclude_cols = cfg.drop_columns + [cfg.target_column]
     X_test_df, y_test, _ = separate_features_target(test, cfg.target_column, exclude_cols)
 
-    # Use the feature columns recorded at training time (exact schema).
     X_test_df = X_test_df[bundle.feature_columns]
 
     preprocessor = bundle.preprocessor

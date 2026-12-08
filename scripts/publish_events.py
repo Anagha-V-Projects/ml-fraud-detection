@@ -1,9 +1,4 @@
-"""Publish sample IEEE-CIS transactions as versioned Kafka events.
-
-Reads a sample of transactions (with identity left-joined) and publishes them to
-the configured Kafka transaction topic. Intended for demo / integration testing
-of the event-driven path. Degrades with a clear error if Kafka is unavailable.
-"""
+"""Publish sample IEEE-CIS transactions as versioned Kafka events."""
 
 from __future__ import annotations
 
@@ -13,7 +8,6 @@ from pathlib import Path
 
 import pandas as pd
 
-# Allow running as `python scripts/publish_events.py` from the repo root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from common.config import get_env
