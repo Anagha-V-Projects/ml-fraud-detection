@@ -183,9 +183,7 @@ The API container trains on startup, then serves on port 8000.
 Transaction → Preprocessing → Model (fraud probability) → Decision (APPROVE/REVIEW/BLOCK) → Save audit record
 ```
 
-Both the API and the Kafka consumer follow this same flow. See `docs/COMPONENTS.md`
-for explanation of each part, and `docs/SYSTEM_DESIGN.md` for the
-overall design.
+Both the API and the Kafka consumer follow this same flow. 
 
 ---
 
