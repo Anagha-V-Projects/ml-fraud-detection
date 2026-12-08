@@ -1,17 +1,13 @@
 # Fraud Detection & Risk Scoring
 
-A beginner-friendly, end-to-end prototype for detecting fraudulent transactions.
+ML hackathon project for detecting fraudulent transactions.
 Built with Python, scikit-learn, LightGBM, FastAPI, and Kafka.
-
-> **⚠️ This is a learning/prototype project.** It does not process real payments,
-> handle real card numbers, or prevent real-world fraud. The APPROVE / REVIEW /
-> BLOCK labels are prototype risk bands only.
 
 ---
 
 ## What this project does
 
-It takes transaction data, trains a machine learning model to spot fraud, and
+It takes transaction data, trains a machine learning model to detect fraud, and
 exposes the model through a web API. For every transaction, the system outputs:
 
 1. A **fraud probability** (0 to 1)
@@ -133,7 +129,9 @@ MODEL_DIR=./models/artifacts MODEL_VERSION=v1 \
   PYTHONPATH=src uvicorn api.app:app --host 0.0.0.0 --port 8000
 ```
 
-### 8. Try it out
+### 8. Request-Response
+
+Request (example):
 
 ```bash
 curl -X POST http://localhost:8000/predict \
@@ -141,7 +139,7 @@ curl -X POST http://localhost:8000/predict \
   -d '{"event_id":"evt-demo-1","transaction":{"card1":7000,"ProductCD":"W","TransactionID":"T-DEMO-1"}}'
 ```
 
-You'll get back something like:
+Response (example):
 
 ```json
 {
@@ -156,7 +154,7 @@ You'll get back something like:
 }
 ```
 
-Also try:
+Other endpoints:
 
 ```bash
 curl http://localhost:8000/health
@@ -179,14 +177,14 @@ The API container trains on startup, then serves on port 8000.
 
 ---
 
-## How the system works (simple version)
+## How the system works:
 
 ```
 Transaction → Preprocessing → Model (fraud probability) → Decision (APPROVE/REVIEW/BLOCK) → Save audit record
 ```
 
 Both the API and the Kafka consumer follow this same flow. See `docs/COMPONENTS.md`
-for a plain-English explanation of each part, and `docs/SYSTEM_DESIGN.md` for the
+for explanation of each part, and `docs/SYSTEM_DESIGN.md` for the
 overall design.
 
 ---
@@ -209,12 +207,6 @@ PYTHONPATH=src python3 -m pytest tests/ -q
 
 - **Unit tests:** test each component in isolation (synthetic data, no dataset needed)
 - **Integration test:** tests the full event → prediction → audit record flow
-
----
-
-## License
-
-MIT License. See `LICENSE` for details.
 
 ---
 
